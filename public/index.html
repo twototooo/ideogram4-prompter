@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ideogram 4 Autoprompter</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Ideogram 4 structured JSON</p>
+        <h1>Autoprompter Canvas</h1>
+      </div>
+      <div class="top-actions">
+        <button id="copyPromptBtn" class="ghost">Copy JSON</button>
+        <button id="exportPromptBtn" class="primary">Export prompt</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel controls-panel">
+        <div class="panel-title-row">
+          <h2>Generate</h2>
+          <button id="localDraftBtn" class="mini ghost" title="Creates a no-API local draft for testing the canvas.">Local draft</button>
+        </div>
+
+        <label class="field">
+          <span>Provider</span>
+          <select id="providerSelect">
+            <option value="gemini">Google AI Studio / Gemini</option>
+            <option value="openrouter">OpenRouter</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>API key</span>
+          <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Paste key for selected provider" />
+        </label>
+
+        <div class="inline-row">
+          <button id="fetchModelsBtn" class="secondary">Fetch image-capable models</button>
+          <span id="modelStatus" class="status muted">No model loaded.</span>
+        </div>
+
+        <label class="field">
+          <span>Model</span>
+          <select id="modelSelect">
+            <option value="">Fetch models first</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Manual model ID</span>
+          <input id="manualModelInput" type="text" autocomplete="off" placeholder="Optional: type any model ID directly" />
+          <small id="manualModelHint" class="hint-text">Leave empty to use the fetched model above.</small>
+        </label>
+
+        <div class="segmented" role="group" aria-label="Prompt mode">
+          <button id="standardModeBtn" class="active">Standard</button>
+          <button id="detailedModeBtn">Detailed</button>
+        </div>
+
+        <label class="field">
+          <span>Style filter</span>
+          <select id="styleFilterSelect">
+            <option value="auto" selected>Auto</option>
+            <option value="photorealistic editorial photo">Photorealistic</option>
+            <option value="premium product render">Product render</option>
+            <option value="poster design with strong typography">Poster / typography</option>
+            <option value="logo or brand mark design">Logo / brand</option>
+            <option value="cinematic concept art">Cinematic concept art</option>
+            <option value="clean modern illustration">Modern illustration</option>
+            <option value="anime-inspired illustration">Anime-inspired</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Text input</span>
+          <textarea id="ideaInput" rows="6" placeholder="Describe the image. Include literal in-image text in quotes, e.g. a futuristic coffee poster with the words &quot;DRINK LIGHT&quot;."></textarea>
+        </label>
+
+        <label class="field drop-field">
+          <span>Reference image</span>
+          <div id="dropZone" class="drop-zone" tabindex="0">
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <div id="dropEmpty">
+              <strong>Drop image here</strong>
+              <small>PNG, JPG, WebP. Full image is shown with contain-fit, not cropped.</small>
+            </div>
+            <div id="dropPreview" class="drop-preview hidden">
+              <img id="thumb" alt="Uploaded preview" />
+              <div>
+                <strong id="imageName">Image loaded</strong>
+                <small id="imageMeta"></small>
+              </div>
+            </div>
+          </div>
+        </label>
+
+        <div class="split-two">
+          <label class="field">
+            <span>Width</span>
+            <input id="widthInput" type="number" min="64" max="8192" step="1" value="1024" />
+          </label>
+          <label class="field">
+            <span>Height</span>
+            <input id="heightInput" type="number" min="64" max="8192" step="1" value="1024" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Aspect ratio</span>
+          <input id="ratioInput" type="text" value="1:1" placeholder="16:9, 9:16, 4:5, 1.777" />
+        </label>
+
+        <div class="inline-row wrap">
+          <button id="useImageRatioBtn" class="mini ghost">Use uploaded image ratio</button>
+          <button id="useImageResolutionBtn" class="mini ghost">Use uploaded image resolution</button>
+        </div>
+
+        <div class="split-two">
+          <label class="field">
+            <span>BBox max</span>
+            <input id="scaleInput" type="number" min="100" max="10000" step="1" value="1000" />
+          </label>
+          <label class="toggle-field">
+            <input id="restrictToImageInput" type="checkbox" checked />
+            <span>Restrict boxes to image content</span>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>System prompt</span>
+          <textarea id="systemPromptInput" rows="9" spellcheck="false"></textarea>
+        </label>
+
+        <div class="inline-row">
+          <button id="resetSystemPromptBtn" class="mini ghost">Reset system prompt</button>
+          <button id="estimateBtn" class="primary grow">Estimate layout and write prompt</button>
+        </div>
+        <p id="statusText" class="status">Ready.</p>
+      </section>
+
+      <section class="panel canvas-panel">
+        <div class="panel-title-row">
+          <div>
+            <h2>Canvas and bboxes</h2>
+            <p id="canvasMeta" class="subtle">1024x1024 - bbox grid 0-1000</p>
+          </div>
+          <div class="inline-row wrap right">
+            <button id="addBoxBtn" class="mini secondary">Add box</button>
+            <button id="deleteBoxBtn" class="mini danger">Delete selected</button>
+          </div>
+        </div>
+        <div id="canvasWrap" class="canvas-wrap">
+          <canvas id="layoutCanvas" aria-label="Bounding box canvas"></canvas>
+          <div class="canvas-help">Drag boxes to move. Drag corners to resize. The image is contain-fit; no crop.</div>
+        </div>
+      </section>
+
+      <section class="panel output-panel">
+        <div class="panel-title-row">
+          <h2>Output</h2>
+          <div class="inline-row wrap right">
+            <button id="exportProjectBtn" class="mini ghost">Export project</button>
+            <button id="importProjectBtn" class="mini ghost">Import</button>
+            <input id="importProjectInput" type="file" accept="application/json" hidden />
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Ideogram json_prompt</span>
+          <textarea id="jsonOutput" rows="18" spellcheck="false" readonly></textarea>
+        </label>
+
+        <div class="panel-title-row compact">
+          <h2>Elements</h2>
+          <span id="boxCount" class="pill">0 boxes</span>
+        </div>
+        <div id="elementsList" class="elements-list"></div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

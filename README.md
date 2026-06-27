@@ -62,9 +62,3 @@ http://localhost:8787
 - The included **Local draft** button is only a no-API test layout generator. Use Gemini/OpenRouter for real autoprompting.
 - Gemini manual IDs can be entered with or without the `models/` prefix, for example `gemini-2.5-flash` or `models/gemini-2.5-flash`.
 - OpenRouter manual IDs should use OpenRouter's provider/model format, for example `openai/gpt-oss-120b:free`.
-
-
-## v1.0.3
-
-- Fixed canvas zoom/jump when adding or deleting boxes. Box list edits now redraw the overlay without recalculating the canvas viewport.
-- Added grid min-width guards so the output/elements panel cannot resize the canvas column.
